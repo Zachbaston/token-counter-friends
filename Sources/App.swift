@@ -43,7 +43,7 @@ enum Main {
             ("total", totals.total), ("input", totals.input), ("output", totals.output),
             ("cache_write", totals.cacheWrite), ("cache_read", totals.cacheRead),
             ("api_calls", snapshot.apiCalls), ("open_sessions", snapshot.openSessions),
-            ("working_sessions", snapshot.workingSessions),
+            ("working_sessions", snapshot.workingSessions), ("unpriced_models", snapshot.unpricedModels.count),
         ]
         lines.forEach { print("\($0.0)=\($0.1)") }
         print("api_cost=\(String(format: "%.2f", totals.apiCost))")
@@ -647,13 +647,15 @@ struct WidgetView: View {
                 .padding(.top, 1)
 
             HStack(spacing: 4) {
-                Text(shownTotals.map { "\(Format.dollars($0.apiCost)) at API prices" } ?? " ")
+                Text(shownTotals.map { "\(Format.dollars($0.apiCost)) \(priceNote)" } ?? " ")
                     .monospacedDigit()
+                    .lineLimit(1)
                 Image(systemName: "chart.bar.xaxis")
                     .font(.system(size: 9, weight: .semibold))
             }
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(model.hoveringValueLine ? AnyShapeStyle(accent) : AnyShapeStyle(.secondary))
+            .foregroundStyle(!unpriced.isEmpty ? AnyShapeStyle(warning)
+                : model.hoveringValueLine ? AnyShapeStyle(accent) : AnyShapeStyle(.secondary))
             .fixedSize()
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: ValueLineFrame.self, value: proxy.frame(in: .named("widget")))
@@ -721,6 +723,14 @@ struct WidgetView: View {
     private var shownTotals: TokenTotals? {
         guard let snapshot = model.snapshot else { return nil }
         return model.mode == .week ? snapshot.totals : snapshot.session?.totals ?? TokenTotals()
+    }
+
+    private var unpriced: [String] { model.snapshot?.unpricedModels ?? [] }
+
+    /// Names a model whose price is missing, since the dollars leave it out until it's added.
+    private var priceNote: String {
+        guard let first = unpriced.first else { return "at API prices" }
+        return unpriced.count == 1 ? "· no price for \(APIPricing.displayName(first))" : "· \(unpriced.count) models have no price"
     }
 
     private var shownPercent: Double? {

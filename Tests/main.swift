@@ -420,6 +420,23 @@ do {
 expect(APIPricing.rates(for: "claude-opus-5-6")?.input, 4, "Opus 5.6 has its own price")
 expect(APIPricing.rates(for: "claude-sonnet-5-6")?.cacheReadMultiplier, 0.05, "and so does Sonnet 5.6")
 
+// A model with no price is named, never given another model's.
+expect(APIPricing.rates(for: "claude-haiku-4-5-20251001")?.input, 1, "a dated id finds its price")
+expect(APIPricing.rates(for: "claude-opus-5-99") == nil, true, "an unknown version doesn't borrow an older price")
+expect(APIPricing.displayName("claude-opus-5-99-20270101"), "Opus 5.99", "readable model names")
+do {
+    let f = Fixture()
+    func line(_ id: String, _ model: String, _ output: Int) -> String {
+        usageLine(id: id, at: inWeek, output: output).replacingOccurrences(of: "\"usage\"", with: "\"model\":\"\(model)\",\"usage\"")
+    }
+    f.write("a.jsonl", line("m1", "claude-opus-5-6", 1_000_000) + line("m2", "claude-opus-5-99", 1_000_000)
+        + line("m3", "<synthetic>", 0))
+    let s = f.scanner.scan(now: midWeek)
+    expect(s.unpricedModels, ["claude-opus-5-99"], "the scan names models with no price, ignoring empty calls")
+    expect(s.totals.apiCost, 20, "and leaves them out of the dollars")
+    expect(s.totals.output, 2_000_000, "but not out of the tokens")
+}
+
 // Display strings.
 expect(Format.tokens(999), "999", "small counts stay exact")
 expect(Format.tokens(950_200), "950.2K", "thousands")

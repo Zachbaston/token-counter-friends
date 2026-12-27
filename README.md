@@ -60,6 +60,16 @@ have a status line, yours keeps showing.
 
 Only Claude Code on this Mac is counted, not claude.ai or other computers.
 
+## When a new Claude model comes out
+
+The dollar line turns red and says something like `no price for Opus 5.7`. Tokens and limits still
+work, but the dollars leave that model out. Update the app to get the new price, and past use is
+corrected too:
+
+```
+git pull && ./build.sh
+```
+
 ## Privacy
 
 Everything stays on your Mac. The app reads Claude Code's logs in `~/.claude`, never your Claude

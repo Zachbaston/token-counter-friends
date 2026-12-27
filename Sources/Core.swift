@@ -82,6 +82,8 @@ struct SessionWindow: Equatable {
 
 struct WeekSnapshot: Equatable {
     var totals = TokenTotals()
+    /// Models used this week that have no price, so the dollar figures leave them out.
+    var unpricedModels: [String] = []
     var apiCalls = 0
     var weekStart: Date
     var weekEnd: Date
@@ -376,7 +378,8 @@ enum APIPricing {
         var longPrompt: (over: Int, input: Double, output: Double)?
     }
 
-    /// Checked in order, so a longer id has to come before any id it starts with.
+    /// Matched by exact id, with or without a release date on the end. A model that isn't here costs
+    /// $0 and the widget names it, rather than quietly borrowing an older model's price.
     static let table: [(id: String, rates: Rates)] = [
         ("claude-fable-5-2", Rates(input: 8, output: 40, cacheReadMultiplier: 0.025, fast: (16, 80))),
         ("claude-mythos-5-2", Rates(input: 8, output: 40, cacheReadMultiplier: 0.025, fast: (16, 80))),
@@ -406,8 +409,22 @@ enum APIPricing {
     /// Web search is billed per search on top of tokens: $10 per 1,000.
     static let webSearchCost = 0.01
 
+    /// `claude-haiku-4-5-20251001` without its date.
+    private static func undated(_ model: String) -> String {
+        model.replacingOccurrences(of: #"-\d{8}$"#, with: "", options: .regularExpression)
+    }
+
+    /// "Opus 5.6" for `claude-opus-5-6`.
+    static func displayName(_ model: String) -> String {
+        let parts = undated(model).split(separator: "-").filter { $0 != "claude" }
+        let words = parts.filter { Int($0) == nil }.map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        let version = parts.filter { Int($0) != nil }.joined(separator: ".")
+        return (words + (version.isEmpty ? [] : [version])).joined(separator: " ")
+    }
+
     static func rates(for model: String) -> Rates? {
-        table.first { model == $0.id || model.hasPrefix($0.id + "-") }?.rates
+        let id = undated(model)
+        return table.first { $0.id == id }?.rates
     }
 
     /// One API call's cost in dollars. Cache writes are 1.25x input for the 5-minute cache and
@@ -716,10 +733,13 @@ final class UsageScanner {
         }
 
         var snapshot = WeekSnapshot(weekStart: week.start, weekEnd: week.end)
+        var models: Set<String> = []
         for call in calls.values where call.timestamp >= week.start && call.timestamp < week.end {
             snapshot.totals += call.totals
             snapshot.apiCalls += 1
+            if call.totals.total > 0, let model = call.model { models.insert(model) }
         }
+        snapshot.unpricedModels = models.filter { APIPricing.rates(for: $0) == nil }.sorted()
         snapshot.weekKnown = plan?.week != nil
         if let limit = plan?.week, limit.isCurrent(at: now) {
             snapshot.weekPercent = limit.percent

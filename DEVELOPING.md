@@ -22,8 +22,9 @@ appears in the right-click menu once it's set.
 
 ## Add a model's price
 
-A model missing from `APIPricing.table` costs $0, or takes an older model's price if its id starts
-the same way. Add a row from the pricing page, longer ids first (`claude-opus-5-6` before `claude-opus-5`).
+A model missing from `APIPricing.table` costs $0, and the widget's dollar line names it in red. Add
+a row from https://platform.claude.com/docs/en/about-claude/pricing, then run `./test.sh && ./build.sh`
+and push. Everyone else gets it with `git pull && ./build.sh`.
 
 ## Things to know
 
