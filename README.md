@@ -139,3 +139,7 @@ other computer's name.
 
 Ideas and fixes are welcome. Fork this repo, make your change on a branch, run `./test.sh`, then open a
 pull request. [DEVELOPING.md](DEVELOPING.md) explains how the code is laid out.
+
+## License
+
+[MIT](LICENSE)
