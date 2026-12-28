@@ -24,7 +24,7 @@ appears in the right-click menu once it's set.
 
 A model missing from `APIPricing.table` costs $0, and the widget's dollar line names it in red. Add
 a row from https://platform.claude.com/docs/en/about-claude/pricing, then run `./test.sh && ./build.sh`
-and push. Everyone else gets it with `git pull && ./build.sh`.
+and push. Everyone else gets it by following Update in the README.
 
 ## Things to know
 

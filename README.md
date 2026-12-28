@@ -7,20 +7,67 @@ It's a personal project, not made by or affiliated with Anthropic.
 
 ## Install
 
-You need macOS 14 or later, [Claude Code](https://code.claude.com), and Apple's free command line tools:
+You don't need to know how to code. It takes about 10 minutes, mostly waiting.
+
+**Before you start,** you need:
+
+- a Mac on macOS 14 or later (Apple menu > **About This Mac**)
+- [Claude Code](https://code.claude.com), already set up and used at least once
+
+### 1. Install Apple's free developer tools
+
+Open the **Terminal** app: press Command-Space, type `Terminal` and press Return. Paste this line
+and press Return:
 
 ```
 xcode-select --install
 ```
 
-Then, in this folder:
+A window pops up. Click **Install** and wait for it to finish. If Terminal says the tools are already
+installed, go to step 2.
+
+### 2. Download Token Counter Friends
+
+At the top of this GitHub page, click the green **Code** button, then **Download ZIP**.
+
+Open your **Downloads** folder. If you see `token-counter-friends-main.zip`, double-click it. You
+should end up with a folder called `token-counter-friends-main`.
+
+### 3. Build it
+
+Go back to Terminal, paste this line and press Return:
 
 ```
-./build.sh
+cd ~/Downloads/token-counter-friends-main && bash build.sh
 ```
 
-The first build takes a few minutes. It installs the app to `~/Applications` and starts it. To
-update later, run `git pull && ./build.sh`.
+If your Mac asks whether Terminal can access your Downloads folder, click **Allow**. The first build
+takes a few minutes and may look stuck. It's done when you see **Installed and started**, and the
+widget appears near the top right of your screen.
+
+### 4. Turn on the extras
+
+- Click **Click to show your usage limits** on the widget, then **Turn On**.
+- Right-click the widget and choose **Open at Login**, so it comes back after a restart.
+
+You can now delete the folder and the ZIP from Downloads.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `command line tools are missing` | Do step 1 again, and wait for it to finish |
+| `No such file or directory` | The folder isn't in Downloads, or has a different name, such as `token-counter-friends-main 2`. Type `cd` and a space, drag the folder from Finder into Terminal, and press Return. Then run `bash build.sh` |
+| `needs macOS 14 or later` | Update macOS in System Settings > General > Software Update |
+| The Used bar stays empty | Send Claude Code a message. The number arrives with its reply |
+| Clicking a session only beeps | Open System Settings > Privacy & Security > Automation and turn on **Terminal** under Token Counter Friends |
+
+For anything else, copy what Terminal says and send it to whoever shared this with you.
+
+## Update
+
+Delete any old `token-counter-friends-main` folder and ZIP from Downloads, then do steps 2 and 3 again. Your
+history and settings are kept. If you use Git, run `git pull && ./build.sh` in your copy instead.
 
 ## Using it
 
@@ -63,12 +110,8 @@ Only Claude Code on this Mac is counted, not claude.ai or other computers.
 ## When a new Claude model comes out
 
 The dollar line turns red and says something like `no price for Opus 5.7`. Tokens and limits still
-work, but the dollars leave that model out. Update the app to get the new price, and past use is
-corrected too:
-
-```
-git pull && ./build.sh
-```
+work, but the dollars leave that model out. [Update the app](#update) to get the new price, and past
+use is corrected too.
 
 ## Privacy
 
