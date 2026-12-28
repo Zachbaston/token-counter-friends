@@ -26,48 +26,57 @@ xcode-select --install
 A window pops up. Click **Install** and wait for it to finish. If Terminal says the tools are already
 installed, go to step 2.
 
-### 2. Download Token Counter Friends
+### 2. Download and build it
 
-At the top of this GitHub page, click the green **Code** button, then **Download ZIP**.
+Paste these lines into Terminal and press Return:
 
-Open your **Downloads** folder. If you see `token-counter-friends-main.zip`, double-click it. You
-should end up with a folder called `token-counter-friends-main`.
+```
+cd ~
+git clone https://github.com/Zachbaston/token-counter-friends.git
+cd token-counter-friends
+./build.sh
+```
 
-### 3. Build it
+The first build takes a few minutes and may look stuck. It's done when you see **Installed and
+started**, and the widget appears near the top right of your screen.
 
-Go back to Terminal, paste this line and press Return:
+**Rather not use Git?** Click the green **Code** button at the top of this page, then **Download
+ZIP**. Double-click the ZIP in Downloads if it hasn't opened itself, then run:
 
 ```
 cd ~/Downloads/token-counter-friends-main && bash build.sh
 ```
 
-If your Mac asks whether Terminal can access your Downloads folder, click **Allow**. The first build
-takes a few minutes and may look stuck. It's done when you see **Installed and started**, and the
-widget appears near the top right of your screen.
+If your Mac asks whether Terminal can access Downloads, click **Allow**.
 
-### 4. Turn on the extras
+### 3. Turn on the extras
 
 - Click **Click to show your usage limits** on the widget, then **Turn On**.
 - Right-click the widget and choose **Open at Login**, so it comes back after a restart.
-
-You can now delete the folder and the ZIP from Downloads.
 
 ### If something goes wrong
 
 | What you see | What to do |
 |---|---|
 | `command line tools are missing` | Do step 1 again, and wait for it to finish |
-| `No such file or directory` | The folder isn't in Downloads, or has a different name, such as `token-counter-friends-main 2`. Type `cd` and a space, drag the folder from Finder into Terminal, and press Return. Then run `bash build.sh` |
+| `already exists and is not an empty directory` | You've downloaded it before. Follow [Update](#update) instead |
+| `No such file or directory` after a ZIP download | The folder isn't in Downloads, or has a different name, such as `token-counter-friends-main 2`. Type `cd` and a space, drag the folder from Finder into Terminal, and press Return. Then run `bash build.sh` |
 | `needs macOS 14 or later` | Update macOS in System Settings > General > Software Update |
 | The Used bar stays empty | Send Claude Code a message. The number arrives with its reply |
 | Clicking a session only beeps | Open System Settings > Privacy & Security > Automation and turn on **Terminal** under Token Counter Friends |
 
-For anything else, copy what Terminal says and send it to whoever shared this with you.
+For anything else, open an issue on this page and paste what Terminal says.
 
 ## Update
 
-Delete any old `token-counter-friends-main` folder and ZIP from Downloads, then do steps 2 and 3 again. Your
-history and settings are kept. If you use Git, run `git pull && ./build.sh` in your copy instead.
+```
+cd ~/token-counter-friends
+git pull
+./build.sh
+```
+
+If you used the ZIP, delete the old folder and ZIP from Downloads, then download and build it again.
+Your history and settings are kept either way.
 
 ## Using it
 
@@ -123,4 +132,10 @@ other computer's name.
 
 1. Right-click the widget and uncheck **Show Usage Limits** and **Open at Login**.
 2. Quit it, then delete `~/Applications/Token Counter Friends.app` and
-   `~/Library/Application Support/TokenCounterFriends`.
+   `~/Library/Application Support/TokenCounterFriends`. If you used Git, delete
+   `~/token-counter-friends` too.
+
+## Contributing
+
+Ideas and fixes are welcome. Fork this repo, make your change on a branch, run `./test.sh`, then open a
+pull request. [DEVELOPING.md](DEVELOPING.md) explains how the code is laid out.
