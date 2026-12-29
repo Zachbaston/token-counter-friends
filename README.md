@@ -86,7 +86,9 @@ Your history and settings are kept either way.
   window to the front. macOS asks for permission the first time.
 - **＋ New session** opens a Terminal window with Claude Code running in your home folder, and
   answers Yes to its "trust this folder" question.
-- **Click the dollar line** for the value dashboard: cost by day, model, month and session.
+- **Click the dollar line** for the value dashboard: cost and tokens by day, plus cost by model, month and hour.
+  Click its big number or a money tile to switch between dollars and tokens. **Set plan price** compares
+  your use with what you pay. Add the day your plan renews and months run from renewal to renewal.
 - **Right-click** for Keep on Top, Open at Login and Quit.
 
 Opening sessions works with Apple's Terminal only, not iTerm2, Ghostty or editor terminals. Those

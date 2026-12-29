@@ -139,9 +139,11 @@ final class DashboardServer {
             send(connection, type: "text/html; charset=utf-8", body: Data(fill(Dashboard.page).utf8))
         case ("GET", ["history"]):
             send(connection, type: "application/json", body: historyJSON())
-        case ("POST", let parts) where parts.count == 2 && parts[0] == "plan":
+        case ("POST", let parts) where parts.count == 3 && parts[0] == "plan":
             let amount = Double(parts[1]) ?? 0
             ledger.planMonthly = amount > 0 ? amount : nil
+            let day = Int(parts[2]) ?? 0
+            ledger.renewalDay = (1...31).contains(day) ? day : nil
             ledger.save()
             send(connection, type: "application/json", body: Data(#"{"ok":true}"#.utf8))
         default:
@@ -157,7 +159,7 @@ final class DashboardServer {
             .replacingOccurrences(of: "{{KEY}}", with: key)
     }
 
-    /// Everything the dashboard draws: every day, the biggest sessions, and this week's live
+    /// Everything the dashboard draws: every day, and this week's live
     /// numbers so its week matches the widget's.
     private func historyJSON() -> Data {
         struct Day: Encodable {
@@ -169,27 +171,19 @@ final class DashboardServer {
             var hours: [Double]
             var sessions: Int
         }
-        struct Session: Encodable {
-            var title: String?
-            var folder: String?
-            var remote: Bool
-            var firstDay: String
-            var lastDay: String
-            var tokens: TokenTotals
-            var cost: CostParts
-            var calls: Int
-        }
         struct Live: Encodable {
             var week: Double
             var weekTokens: Int
+            /// When the week began, in milliseconds. Nil before the first scan.
+            var weekStart: Double?
+            /// False while the week is only Monday to Monday, because Claude hasn't reported the reset.
+            var weekKnown: Bool
         }
         struct Body: Encodable {
             var days: [Day]
-            var sessions: [Session]
-            var sessionCount: Int
             var planMonthly: Double?
+            var renewalDay: Int?
             var today: String
-            var home: String
             var live: Live
             var updated: Double
         }
@@ -205,14 +199,11 @@ final class DashboardServer {
             Day(day: $0.day, tokens: $0.tokens, cost: $0.cost, calls: $0.calls, models: $0.models,
                 hours: $0.hours, sessions: $0.sessions.count)
         }
-        let top = contents.sessions.values.sorted { $0.cost.total > $1.cost.total }.prefix(10).map {
-            Session(title: $0.title, folder: $0.folder, remote: $0.remote ?? false, firstDay: dayFormatter.string(from: $0.first),
-                    lastDay: dayFormatter.string(from: $0.last), tokens: $0.tokens, cost: $0.cost, calls: $0.calls)
-        }
-        let body = Body(days: days, sessions: Array(top), sessionCount: contents.sessions.count,
-                        planMonthly: contents.planMonthly, today: dayFormatter.string(from: Date()),
-                        home: FileManager.default.homeDirectoryForCurrentUser.path,
-                        live: Live(week: latest?.totals.apiCost ?? 0, weekTokens: latest?.totals.total ?? 0),
+        let body = Body(days: days, planMonthly: contents.planMonthly, renewalDay: contents.renewalDay,
+                        today: dayFormatter.string(from: Date()),
+                        live: Live(week: latest?.totals.apiCost ?? 0, weekTokens: latest?.totals.total ?? 0,
+                                   weekStart: latest.map { $0.weekStart.timeIntervalSince1970 * 1000 },
+                                   weekKnown: latest?.weekKnown ?? false),
                         updated: Date().timeIntervalSince1970 * 1000)
         return (try? JSONEncoder().encode(body)) ?? Data("{}".utf8)
     }

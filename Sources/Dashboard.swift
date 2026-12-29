@@ -38,16 +38,23 @@ enum Dashboard {
       #dash h1 { font-size: 22px; margin: 0; font-weight: 700; }
       #dash .sub { color: var(--dim); font-size: 13px; }
       #dash .hero { margin: 14px 0 4px; }
+      #dash [data-flip] { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      #dash [data-flip]:focus { outline: none; }
+      #dash [data-flip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      #dash .hero { width: fit-content; }
+      @media (hover: hover) { #dash .tile[data-flip]:hover { background: #2b2b2b; } }
       #dash .hero .value { font: 600 56px/1.05 -apple-system, sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
       #dash .hero .label { color: var(--dim); font-size: 13px; font-weight: 600; }
-      #dash .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin: 16px 0; }
+      #dash .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+      #dash #d-token-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (max-width: 600px) { #dash .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       #dash .tile { background: var(--row); border-radius: 14px; padding: 12px 14px; min-width: 0; }
       #dash .tile .label { color: var(--dim); font-size: 12px; font-weight: 600; }
       #dash .tile .value { font-size: 24px; font-weight: 600; margin-top: 4px; white-space: nowrap; }
-      #dash .tile .note { color: var(--dim); font-size: 12px; margin-top: 2px; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis; }
+      #dash .tile .note { color: var(--dim); font-size: 12px; margin-top: 2px; white-space: pre-line; }
       #dash .tile .note:empty { display: none; }
       #dash .tile button { margin-top: 6px; }
+      #dash .plan label { display: block; color: var(--dim); font-size: 12px; margin-top: 8px; }
       #dash .plan input { width: 100%; margin-top: 6px; padding: 4px 8px; border-radius: 8px; border: 1px solid #474747;
         background: #161616; color: #f2f2f2; font: 16px -apple-system, sans-serif; }
       #dash .plan input:focus { outline: none; border-color: var(--accent); }
@@ -59,9 +66,12 @@ enum Dashboard {
       #dash .grid { margin-bottom: 12px; }
       #dash .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
       #dash h2 { font-size: 15px; margin: 0; font-weight: 600; }
+      #dash .segs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      #dash .group { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 2px -6px; }
       #dash .seg { display: inline-flex; background: #161616; border-radius: 9px; padding: 2px; }
       #dash .seg button, #dash .link { border: 0; background: none; color: var(--dim); font: 600 12px -apple-system, sans-serif;
         padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+      #dash .seg[hidden] { display: none; }
       #dash .seg button.on { background: #333; color: #f2f2f2; }
       #dash .link { color: var(--accent); padding: 0; }
       #dash .chart { position: relative; }
@@ -93,17 +103,6 @@ enum Dashboard {
       #dash .hbar .track { display: flex; align-items: center; gap: 8px; min-width: 0; }
       #dash .hbar .fill { height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); flex: none; }
       #dash .hbar .num { color: #f2f2f2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-      #dash .session { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; }
-      #dash .session + .session { border-top: 1px solid var(--line); }
-      #dash .session .rank { color: var(--dim); width: 18px; flex: none; font-variant-numeric: tabular-nums; }
-      #dash .session .text { flex: 1; min-width: 0; }
-      #dash .session .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      #dash .session .title-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
-      #dash .rc { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; color: #9987f0;
-        background: rgba(153,135,240,0.18); border-radius: 6px; padding: 1px 5px; }
-      #dash .session .detail { color: var(--dim); font-size: 12px; margin-top: 1px; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis; }
-      #dash .session .num { font-weight: 600; font-variant-numeric: tabular-nums; }
       #dash .empty { color: var(--dim); padding: 18px 0; }
       #dash .foot { color: var(--dim); font-size: 12px; margin: 14px 2px 0; }
     """#
@@ -114,24 +113,31 @@ enum Dashboard {
         <h1>Claude Value</h1>
         <span class="sub" id="d-updated"></span>
       </div>
-      <div class="hero">
-        <div class="label">All-time value at API prices</div>
+      <div class="hero" id="d-hero-box" data-flip role="button" tabindex="0">
+        <div class="label"><span id="d-hero-label">All-time value at API prices</span> <span aria-hidden="true">⇆</span></div>
         <div class="value" id="d-hero">…</div>
-        <div class="sub" id="d-hero-sub"></div>
       </div>
       <div class="tiles" id="d-tiles"></div>
       <section class="panel">
         <div class="panel-head">
-          <h2>Value per day</h2>
+          <h2 id="d-daily-title">Value per day</h2>
+          <div class="segs">
+          <div class="seg" id="d-unit">
+            <button type="button" data-unit="value" class="on">Dollars</button>
+            <button type="button" data-unit="tokens">Tokens</button>
+          </div>
           <div class="seg" id="d-range">
             <button type="button" data-range="30" class="on">30D</button>
             <button type="button" data-range="90">90D</button>
             <button type="button" data-range="all">All</button>
             <button type="button" data-range="table">Table</button>
           </div>
+          </div>
         </div>
         <div class="chart" id="d-daily"></div>
       </section>
+      <div class="group"><h2>Tokens</h2><span class="sub" id="d-tokens-sub"></span></div>
+      <div class="tiles" id="d-token-tiles"></div>
       <div class="grid">
         <section class="panel">
           <div class="panel-head"><h2>Where the value goes</h2><span class="sub" id="d-split-sub"></span></div>
@@ -144,7 +150,7 @@ enum Dashboard {
       </div>
       <div class="grid">
         <section class="panel">
-          <div class="panel-head"><h2>By month</h2></div>
+          <div class="panel-head"><h2 id="d-months-title">By month</h2></div>
           <div class="chart" id="d-months"></div>
         </section>
         <section class="panel">
@@ -152,10 +158,6 @@ enum Dashboard {
           <div class="chart" id="d-hours"></div>
         </section>
       </div>
-      <section class="panel">
-        <div class="panel-head"><h2>Biggest sessions</h2><span class="sub" id="d-sessions-sub"></span></div>
-        <div id="d-sessions"></div>
-      </section>
       <p class="foot">Priced per call at Claude API list prices by model: input, output, cache writes, cache reads and web searches. A comparison, not a bill. Counts Claude Code on this Mac only.</p>
     </div>
     """#
@@ -164,6 +166,9 @@ enum Dashboard {
     const ValueDashboard = (() => {
       let data = null;
       let range = "30";
+      // What the big number, the money tiles and the daily chart show: "value" or "tokens".
+      let unit = "value";
+      try { if (localStorage.getItem("dashUnit") === "tokens") unit = "tokens"; } catch (e) {}
       let timer = null;
 
       const $ = id => document.getElementById(id);
@@ -211,6 +216,12 @@ enum Dashboard {
         if (n >= 999.95e6) return (n / 1e9).toFixed(2) + "B";
         if (n >= 999.95e3) return (n / 1e6).toFixed(1) + "M";
         if (n >= 1000) return (n / 1e3).toFixed(1) + "K";
+        return String(Math.round(n));
+      }
+      function tokenTick(n) {
+        for (const [size, letter] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]]) {
+          if (n >= size) return Number((n / size).toFixed(2)) + letter;
+        }
         return String(n);
       }
       const totalTokens = t => t.input + t.output + t.cacheWrite + t.cacheRead;
@@ -221,6 +232,20 @@ enum Dashboard {
       }
       const shortDate = key => parseDay(key).toLocaleDateString([], { month: "short", day: "numeric" });
       const longDate = key => parseDay(key).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      // The month a day belongs to, named by the month it starts in ("2026-12"). With a renewal
+      // day set, months run from one renewal to the next, so "2026-12" can end in January.
+      // A plan that renews on the 31st renews on the last day of a shorter month.
+      function monthStart(key) {
+        const [y, m] = key.split("-").map(Number);
+        return new Date(y, m - 1, Math.min(data.renewalDay || 1, new Date(y, m, 0).getDate()));
+      }
+      function monthOf(day) {
+        const key = day.slice(0, 7);
+        if (parseDay(day) >= monthStart(key)) return key;
+        const [y, m] = key.split("-").map(Number);
+        return dayKey(new Date(y, m - 2, 1)).slice(0, 7);
+      }
+      const nextMonth = key => { const [y, m] = key.split("-").map(Number); return dayKey(new Date(y, m, 1)).slice(0, 7); };
       function niceMax(max, steps) {
         if (max <= 0) return { top: 1, step: 1 / steps };
         const raw = max / steps, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -228,10 +253,11 @@ enum Dashboard {
         return { top: step * steps, step };
       }
 
-      // A column chart: one series, 4px rounded tops, hover and tap tooltips.
-      function columns(el, points, { height = 200, labelEvery = 1, capLabels = false, tip }) {
+      // A column chart: one series, 4px rounded tops, hover and tap tooltips. A point with `mark`
+      // gets a dashed line where it starts, with that text on top when there's room.
+      function columns(el, points, { height = 200, labelEvery = 1, capLabels = false, tick = moneyTick, tip }) {
         const width = Math.max(240, el.clientWidth);
-        const left = 44, bottom = 22, top = capLabels ? 18 : 8;
+        const left = 44, bottom = 22, top = capLabels || points.some(p => p.mark) ? 18 : 8;
         const plotW = width - left, plotH = height - top - bottom;
         const { top: yMax, step } = niceMax(Math.max(0, ...points.map(p => p.value)), 4);
         const band = plotW / Math.max(1, points.length);
@@ -240,9 +266,18 @@ enum Dashboard {
         let svg = `<svg viewBox="0 0 ${width} ${height}" height="${height}" role="img">`;
         for (let v = 0; v <= yMax + step / 2; v += step) {
           svg += `<line x1="${left}" x2="${width}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "var(--grid)" : "var(--axis)"}" stroke-width="1"/>`;
-          svg += `<text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${moneyTick(v)}</text>`;
+          svg += `<text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${tick(v)}</text>`;
         }
+        let markEnd = -Infinity;
         points.forEach((p, i) => {
+          if (p.mark) {
+            const mx = left + i * band, flip = mx > width - 60;
+            svg += `<line x1="${mx}" x2="${mx}" y1="${top - 12}" y2="${top + plotH}" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 3"/>`;
+            if (mx - (flip ? 60 : 0) > markEnd) {
+              svg += `<text x="${mx + (flip ? -5 : 5)}" y="${top - 5}" text-anchor="${flip ? "end" : "start"}">${esc(p.mark)}</text>`;
+              markEnd = mx + (flip ? 0 : 60);
+            }
+          }
           const x = left + i * band + (band - barW) / 2;
           const h = (p.value / yMax) * plotH;
           if (h > 0) {
@@ -284,6 +319,10 @@ enum Dashboard {
 
       function renderDaily() {
         const el = $("d-daily");
+        const inTokens = unit === "tokens";
+        $("d-daily-title").textContent = range === "table" ? "Every day" : inTokens ? "Tokens per day" : "Value per day";
+        // The table has both columns, so there's nothing to switch.
+        $("d-unit").hidden = range === "table";
         const days = data.days;
         if (!days.length) { put(el, '<div class="empty">No usage yet.</div>'); return; }
         const byKey = Object.fromEntries(days.map(d => [d.day, d]));
@@ -301,20 +340,22 @@ enum Dashboard {
         const points = [];
         for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
           const key = dayKey(d), day = byKey[key];
-          points.push({ key, day, value: day ? costTotal(day.cost) : 0, label: shortDate(key) });
+          points.push({ key, day, value: !day ? 0 : inTokens ? totalTokens(day.tokens) : costTotal(day.cost), label: shortDate(key),
+            mark: data.renewalDay && dayKey(monthStart(monthOf(key))) === key ? "Renewed" : "" });
         }
         const labelSlots = Math.max(2, Math.floor(el.clientWidth / 70));
         columns(el, points, {
-          height: 220, labelEvery: Math.max(1, Math.ceil(points.length / labelSlots)),
-          tip: p => `<b>${money(p.value)}</b><span>${longDate(p.key)}</span>` +
-            (p.day ? `<br><span>${tokens(totalTokens(p.day.tokens))} tokens · ${p.day.calls.toLocaleString()} calls</span>` : ""),
+          height: 220, labelEvery: Math.max(1, Math.ceil(points.length / labelSlots)), tick: inTokens ? tokenTick : moneyTick,
+          tip: p => `<b>${inTokens ? tokens(p.value) : money(p.value)}</b><span>${longDate(p.key)}</span>` +
+            (p.day ? `<br><span>${inTokens ? money(costTotal(p.day.cost)) : tokens(totalTokens(p.day.tokens)) + " tokens"} · ${p.day.calls.toLocaleString()} calls</span>` : "") +
+            (p.mark ? "<br><span>Plan renewed</span>" : ""),
         });
       }
 
       function renderMonths() {
         const months = {};
         for (const d of data.days) {
-          const m = d.day.slice(0, 7);
+          const m = monthOf(d.day);
           months[m] = months[m] || { value: 0, tokens: 0, days: 0 };
           months[m].value += costTotal(d.cost);
           months[m].tokens += totalTokens(d.tokens);
@@ -324,23 +365,27 @@ enum Dashboard {
         const keys = [];
         const first = Object.keys(months).sort()[0];
         if (first) {
-          let y = Number(first.slice(0, 4)), m = Number(first.slice(5));
-          const last = data.today.slice(0, 7);
-          for (;;) {
-            const k = y + "-" + String(m).padStart(2, "0");
+          const last = monthOf(data.today);
+          for (let k = first; ; k = nextMonth(k)) {
             keys.push(k);
             months[k] = months[k] || { value: 0, tokens: 0, days: 0 };
             if (k >= last) break;
-            m += 1; if (m > 12) { m = 1; y += 1; }
           }
         }
         keys.splice(0, Math.max(0, keys.length - 12));
         const el = $("d-months");
+        $("d-months-title").textContent = data.renewalDay ? "By plan month" : "By month";
         if (!keys.length) { put(el, '<div class="empty">No usage yet.</div>'); return; }
-        const name = k => new Date(Number(k.slice(0, 4)), Number(k.slice(5)) - 1, 1).toLocaleDateString([], { month: "short" });
+        const name = k => monthStart(k).toLocaleDateString([], data.renewalDay ? { month: "short", day: "numeric" } : { month: "short" });
+        const fullName = k => {
+          if (!data.renewalDay) return monthStart(k).toLocaleDateString([], { month: "long", year: "numeric" });
+          const end = monthStart(nextMonth(k));
+          end.setDate(end.getDate() - 1);
+          return `${shortDate(dayKey(monthStart(k)))} to ${shortDate(dayKey(end))}`;
+        };
         columns(el, keys.map(k => ({ key: k, value: months[k].value, label: name(k), m: months[k] })), {
           height: 200, capLabels: true,
-          tip: p => `<b>${money(p.value)}</b><span>${new Date(Number(p.key.slice(0, 4)), Number(p.key.slice(5)) - 1, 1).toLocaleDateString([], { month: "long", year: "numeric" })}</span><br><span>${tokens(p.m.tokens)} tokens · ${p.m.days} active days</span>`,
+          tip: p => `<b>${money(p.value)}</b><span>${fullName(p.key)}</span><br><span>${tokens(p.m.tokens)} tokens · ${p.m.days} active days</span>`,
         });
       }
 
@@ -391,30 +436,18 @@ enum Dashboard {
           : '<div class="empty">No usage yet.</div>');
       }
 
-      function renderSessions() {
-        const list = data.sessions;
-        $("d-sessions-sub").textContent = data.sessionCount ? `${data.sessionCount.toLocaleString()} sessions in all` : "";
-        const home = data.home;
-        put($("d-sessions"), list.length ? list.map((s, i) => {
-          const folder = s.folder && s.folder !== home ? s.folder.split("/").pop() : "";
-          const when = s.firstDay === s.lastDay ? shortDate(s.firstDay) : `${shortDate(s.firstDay)} to ${shortDate(s.lastDay)}`;
-          const bits = [folder, when, tokens(totalTokens(s.tokens)) + " tokens"].filter(Boolean);
-          return `<div class="session"><span class="rank">${i + 1}</span><div class="text"><div class="title-line"><div class="title">${esc(s.title || "Untitled session")}</div>${s.remote ? '<span class="rc" title="Remote Control, from the Claude app">RC</span>' : ""}</div>` +
-            `<div class="detail">${esc(bits.join(" · "))}</div></div><span class="num">${money(costTotal(s.cost))}</span></div>`;
-        }).join("") : '<div class="empty">No sessions yet.</div>');
-      }
-
       // `value` is a number to count up to, or text to show as is.
-      function tile(label, value, note, { extra = "", format = tileMoney } = {}) {
-        return { label, value, note, extra, format };
+      function tile(label, value, note, { extra = "", format = tileMoney, flip = false } = {}) {
+        return { label, value, note, extra, format, flip };
       }
 
       // The tiles' frames are built once and then only their text changes, so a number can
       // count up and the plan button doesn't vanish mid-click.
-      function renderTiles(tiles) {
-        const box = $("d-tiles");
-        put(box, tiles.map(t => `<div class="tile"><div class="label">${t.label}</div><div class="value"></div><div class="note"></div>${t.extra}</div>`).join(""));
+      function renderTiles(id, tiles) {
+        const box = $(id);
+        put(box, tiles.map(t => `<div class="tile"${t.flip ? ' data-flip role="button" tabindex="0"' : ""}><div class="label"></div><div class="value"></div><div class="note"></div>${t.extra}</div>`).join(""));
         tiles.forEach((t, i) => {
+          box.children[i].querySelector(".label").textContent = t.label;
           const value = box.children[i].querySelector(".value");
           if (typeof t.value === "number") countTo(value, t.value, t.format); else value.textContent = t.value;
           box.children[i].querySelector(".note").textContent = t.note;
@@ -427,38 +460,69 @@ enum Dashboard {
         let allTokens = 0;
         for (const d of days) { for (const k in all) all[k] += d.cost[k]; allTokens += totalTokens(d.tokens); }
         const allValue = costTotal(all);
-        countTo($("d-hero"), allValue, cents);
-        $("d-hero-sub").textContent = days.length
-          ? `since ${longDate(days[0].day)} · ${days.length} active days · ${tokens(allTokens)} tokens`
-          : "";
+        const inTokens = unit === "tokens";
+        countTo($("d-hero"), inTokens ? allTokens : allValue, inTokens ? tokens : cents);
+        $("d-hero-label").textContent = inTokens ? "All-time tokens" : "All-time value at API prices";
+        for (const b of $("d-unit").querySelectorAll("button")) b.classList.toggle("on", b.dataset.unit === unit);
 
         const today = days.find(d => d.day === data.today);
-        const month = data.today.slice(0, 7);
-        const monthDays = days.filter(d => d.day.startsWith(month));
+        const month = monthOf(data.today);
+        const monthDays = days.filter(d => monthOf(d.day) === month);
         const monthValue = monthDays.reduce((s, d) => s + costTotal(d.cost), 0);
-        const best = days.reduce((b, d) => (!b || costTotal(d.cost) > costTotal(b.cost) ? d : b), null);
+        const amount = d => inTokens ? totalTokens(d.tokens) : costTotal(d.cost);
+        const best = days.reduce((b, d) => (!b || amount(d) > amount(b) ? d : b), null);
         // The streak of days in a row with use, ending today or yesterday.
         let streak = 0;
         const have = new Set(days.map(d => d.day));
         const cursor = parseDay(data.today);
         if (!have.has(data.today)) cursor.setDate(cursor.getDate() - 1);
         while (have.has(dayKey(cursor))) { streak++; cursor.setDate(cursor.getDate() - 1); }
+        // The longest streak ever, for the streak tile's note.
+        let longest = 0, run = 0, previous = null;
+        for (const d of days) {
+          const before = parseDay(d.day);
+          before.setDate(before.getDate() - 1);
+          run = previous === dayKey(before) ? run + 1 : 1;
+          longest = Math.max(longest, run);
+          previous = d.day;
+        }
+        const dayCount = n => `${Math.round(n)} ${Math.round(n) === 1 ? "day" : "days"}`;
         const saved = all.withoutCache - allValue;
         const plan = data.planMonthly;
-        const planButton = `<button type="button" class="link" id="d-plan">${plan ? "Change" : "Set plan price"}</button>`;
+        const planButton = `<button type="button" class="link" id="d-plan">${!plan ? "Set plan price" : data.renewalDay ? "Change" : "Add renewal day"}</button>`;
+        // Each tile says when it starts counting: right after a reset, a week is shorter than a day.
+        // Each account's week resets at its own time, so show the minutes when it isn't on the hour.
+        const began = data.live.weekStart && new Date(Math.round(data.live.weekStart / 60000) * 60000);
+        const weekSince = !began ? "" : !data.live.weekKnown
+          ? "since " + began.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })
+          : "since " + began.toLocaleString([], { weekday: "short", hour: "numeric", minute: began.getMinutes() ? "2-digit" : undefined });
 
-        renderTiles([
-          tile("Today", today ? costTotal(today.cost) : 0, today ? `${tokens(totalTokens(today.tokens))} tokens` : "nothing yet"),
-          tile("This Claude week", data.live.week, `${tokens(data.live.weekTokens)} tokens`),
-          tile("This month", monthValue, `${monthDays.length} active days`),
-          tile("Per active day", days.length ? allValue / days.length : 0, `${streak}-day streak`, { format: money }),
-          tile("Best day", best ? costTotal(best.cost) : 0, best ? longDate(best.day) : "", { format: money }),
-          tile("Cache saved", Math.max(0, saved), `${money(all.withoutCache)} without it`, { format: money }),
+        const flips = (format = tileMoney) => ({ flip: true, format: inTokens ? tokens : format });
+        renderTiles("d-tiles", [
+          tile("Today", today ? amount(today) : 0, "since midnight", flips()),
+          tile(data.live.weekKnown ? "This Claude week" : "This week", inTokens ? data.live.weekTokens : data.live.week, weekSince, flips()),
+          tile(data.renewalDay ? "This plan month" : "This month", inTokens ? monthDays.reduce((s, d) => s + amount(d), 0) : monthValue,
+            `since ${shortDate(dayKey(monthStart(month)))}`, flips()),
           plan
-            ? tile("Vs your plan", (monthValue / plan).toFixed(1) + "×", `${money(plan)}/mo plan, this month`, { extra: planButton })
+            ? tile("Vs your plan", (monthValue / plan).toFixed(1) + "×", `${money(plan)}/mo plan\n${data.renewalDay ? "renews " + shortDate(dayKey(monthStart(nextMonth(month)))) : "this month"}`, { extra: planButton })
             : tile("Vs your plan", "–", "", { extra: planButton }),
+          tile("Average active day", days.length ? (inTokens ? allTokens : allValue) / days.length : 0, `${days.length} active days`, flips(money)),
+          tile("Most in a day", best ? amount(best) : 0, best ? longDate(best.day) : "", flips(money)),
+          tile("Streak", streak, streak && streak === longest ? "your longest yet" : `longest ${dayCount(longest)}`, { format: dayCount }),
+          inTokens
+            ? tile("From cache", days.reduce((s, d) => s + d.tokens.cacheRead, 0), "tokens Claude re-read", flips())
+            : tile("Cache saved", Math.max(0, saved), `${money(all.withoutCache)} without it`, flips(money)),
         ]);
         $("d-plan").onclick = editPlan;
+
+        const sum = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
+        for (const d of days) for (const k in sum) sum[k] += d.tokens[k];
+        const read = sum.input + sum.cacheWrite + sum.cacheRead;
+        $("d-tokens-sub").textContent = `${tokens(allTokens)} all time`;
+        renderTiles("d-token-tiles", [
+          tile("Written by Claude", sum.output, `${tokens(days.length ? sum.output / days.length : 0)} per active day`, { format: tokens }),
+          tile("Read from cache", read ? sum.cacheRead / read * 100 : 0, `of ${tokens(read)} Claude read`, { format: v => v.toFixed(1) + "%" }),
+        ]);
 
         const updated = new Date(data.updated);
         $("d-updated").textContent = "Updated " + updated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -467,39 +531,46 @@ enum Dashboard {
         renderHours();
         renderSplit(all);
         renderModels();
-        renderSessions();
       }
 
-      // Edits the price in the tile itself. The Mac's window shows no `prompt()` boxes.
+      // Edits the price and renewal day in the tile itself. The Mac's window shows no `prompt()` boxes.
       function editPlan() {
         const button = $("d-plan"), tileEl = button.parentElement;
         const form = document.createElement("form");
         form.className = "plan";
-        form.innerHTML = `<input type="text" inputmode="decimal" aria-label="Plan price a month, in dollars" placeholder="$ a month">` +
+        form.innerHTML = `<label>Price a month<input name="price" type="text" inputmode="decimal" placeholder="$"></label>` +
+          `<label>Renews on day<input name="day" type="text" inputmode="numeric" placeholder="1 to 31"></label>` +
           `<button type="submit" class="link">Save</button> <button type="button" class="link quiet">Cancel</button>`;
-        const input = form.querySelector("input");
+        const input = form.elements.price, dayInput = form.elements.day;
         const close = () => { form.remove(); button.hidden = false; };
         input.value = data.planMonthly || "";
+        dayInput.value = data.renewalDay || "";
         form.querySelector(".quiet").onclick = close;
         form.onkeydown = event => { if (event.key === "Escape") close(); };
         form.onsubmit = async event => {
           event.preventDefault();
-          // Empty or 0 clears the price.
+          input.classList.remove("bad");
+          dayInput.classList.remove("bad");
+          // Empty or 0 clears the price. An empty day goes back to calendar months.
           const text = input.value.replace(/[$,\s]/g, "");
           if (!/^(\d+\.?\d*|\.\d+)?$/.test(text)) { input.classList.add("bad"); input.select(); return; }
           const amount = Number(text);
+          const dayText = dayInput.value.trim(), day = Number(dayText);
+          if (dayText && !(/^\d+$/.test(dayText) && day >= 1 && day <= 31)) { dayInput.classList.add("bad"); dayInput.select(); return; }
           try {
-            const response = await fetch(`${base}plan/${amount}`, { method: "POST" });
+            const response = await fetch(`${base}plan/${amount}/${day}`, { method: "POST" });
             if (!response.ok) throw new Error(response.status);
           } catch (e) { input.classList.add("bad"); return; }
           close();
           data.planMonthly = amount || null;
+          data.renewalDay = day || null;
           render();
         };
         button.hidden = true;
         tileEl.append(form);
-        input.focus();
-        input.select();
+        const start = data.planMonthly && !data.renewalDay ? dayInput : input;
+        start.focus();
+        start.select();
       }
 
       let loading = false;
@@ -525,6 +596,29 @@ enum Dashboard {
         for (const b of $("d-range").querySelectorAll("button")) b.classList.toggle("on", b === button);
         $("d-daily")._tip = null;
         if (data) renderDaily();
+      });
+      function setUnit(next) {
+        if (next === unit) return;
+        unit = next;
+        try { localStorage.setItem("dashUnit", unit); } catch (e) {}
+        // Swap straight over: counting from dollars up to tokens would show nonsense on the way.
+        for (const el of document.querySelectorAll("#d-hero, #d-tiles .value")) el._target = el._shown = undefined;
+        $("d-daily")._tip = null;
+        if (data) render();
+      }
+      $("d-unit").addEventListener("click", event => {
+        const button = event.target.closest("button[data-unit]");
+        if (!button) return;
+        setUnit(button.dataset.unit);
+      });
+      const flipped = event => event.target.closest("[data-flip]");
+      $("dash").addEventListener("click", event => {
+        if (flipped(event)) setUnit(unit === "tokens" ? "value" : "tokens");
+      });
+      $("dash").addEventListener("keydown", event => {
+        if ((event.key !== "Enter" && event.key !== " ") || !flipped(event)) return;
+        event.preventDefault();
+        setUnit(unit === "tokens" ? "value" : "tokens");
       });
       let resizeTimer = null;
       window.addEventListener("resize", () => {

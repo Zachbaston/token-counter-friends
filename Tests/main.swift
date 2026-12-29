@@ -509,6 +509,7 @@ do {
     let ledger = UsageLedger(file: file)
     ledger.merge(days: days, sessions: sessions)
     ledger.planMonthly = 200
+    ledger.renewalDay = 14
     ledger.save()
     // Later the logs for the 28th are gone and a scan sees fewer calls: the saved day stays.
     var shrunk = days
@@ -518,6 +519,7 @@ do {
     expect(reopened.current.days["2026-10-28"]?.calls, 1, "the ledger never loses a day to deleted logs")
     expect(reopened.current.sessions["s1"]?.calls, 2, "it keeps conversations from the file")
     expect(reopened.current.planMonthly, 200, "and the plan price")
+    expect(reopened.current.renewalDay, 14, "and the day it renews")
     expect(cents(APIPricing.parts(model: "claude-opus-5-5", input: 0, output: 0, cacheWrite: 0, cacheWrite1h: 0,
                                   cacheRead: 1_000_000).withoutCache), 400, "without the cache, reads cost full input")
 }

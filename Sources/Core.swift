@@ -539,6 +539,8 @@ final class UsageLedger {
         var sessions: [String: SessionRecord] = [:]
         /// What the Claude plan costs a month, set from the dashboard. Nil until set.
         var planMonthly: Double?
+        /// The day of the month the plan renews, 1 to 31. Nil until set, and months are then calendar ones.
+        var renewalDay: Int?
     }
 
     static let defaultFile = Settings.supportDirectory.appendingPathComponent("history.json")
@@ -578,6 +580,11 @@ final class UsageLedger {
     var planMonthly: Double? {
         get { lock.lock(); defer { lock.unlock() }; return contents.planMonthly }
         set { lock.lock(); contents.planMonthly = newValue; dirty = true; lock.unlock() }
+    }
+
+    var renewalDay: Int? {
+        get { lock.lock(); defer { lock.unlock() }; return contents.renewalDay }
+        set { lock.lock(); contents.renewalDay = newValue; dirty = true; lock.unlock() }
     }
 
     var current: Contents {

@@ -40,6 +40,10 @@ and push. Everyone else gets it by following Update in the README.
   clickable, report its frame with a preference key and check it in `WidgetModel.click(at:)`.
 - **The window sizes itself from the top.** It grows at once but shrinks only after `sessionSlide`,
   so the closing list isn't cut off.
+- **Plan months.** `POST /<key>/plan/<dollars>/<day>` saves the plan price and renewal day (0 clears
+  either). `monthOf` and `monthStart` in the dashboard's script turn days into plan months, or
+  calendar months without a renewal day.
+- **Dollars or tokens.** Tiles made with `flips()` and the daily chart share `unit` in the script.
 - **`UsageScanner` isn't thread-safe.** Only touch it from `WidgetModel`'s `queue`.
 - **The app is signed ad hoc,** so a rebuild can make macOS ask for Terminal permission again.
 - **Log:** `~/Library/Logs/TokenCounterFriends.log`.
